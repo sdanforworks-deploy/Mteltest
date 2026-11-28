@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Time Machine · Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#2B1E14; --cream:#F6F0E4; --paper:#FFFBF3; --sand:#EDE3D1; --copper:#9C5B1F; --mute:#6B5A48; --ease: cubic-bezier(.2,.8,.2,1); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--ink); font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+  /* The stage fills the screen; its two halves take the slide's edge colours so there are no black bars */
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; transition: background .2s; }
+  #frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: var(--cream); overflow: hidden; container-type: size; transition: background-color .3s; }
+
+  /* A slide is built from several copies of its image, each clipped to one region (title, text, visual, ...)
+     so every region can enter with its own animation and timing */
+  .slide { position: absolute; inset: 0; z-index: 2; cursor: pointer; }
+  .slide img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+  .slide .part { animation-duration: .75s; animation-timing-function: var(--ease); animation-fill-mode: both; }
+  .slide.back .part { animation-duration: .45s; }
+  .slide.leave { z-index: 3; pointer-events: none; animation: leave .2s ease-in both; }
+  @keyframes leave { to { opacity: 0; } }
+  @keyframes drop      { from { opacity: 0; transform: translateY(-4%); } }
+  @keyframes rise      { from { opacity: 0; transform: translateY(5%); } }
+  @keyframes zoom      { from { opacity: 0; transform: scale(.86); } }
+  @keyframes fromLeft  { from { opacity: 0; transform: translateX(-5%); } }
+  @keyframes fromRight { from { opacity: 0; transform: translateX(5%); } }
+  @keyframes fade      { from { opacity: 0; } }
+
+  /* Demo slide (designed at 1920x1080, scaled to fit); its parts rise in one after another */
+  #demo { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--cream); display: none; z-index: 2; }
+  #demo .left { position: absolute; left: 130px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  #demo .kicker { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: var(--copper); }
+  #demo h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 104px; font-weight: 600; line-height: 1.05; color: var(--ink); margin: 0; }
+  #demo ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 14px; counter-reset: s; }
+  #demo li { font-size: 30px; color: var(--ink); counter-increment: s; display: flex; gap: 16px; align-items: baseline; }
+  #demo li::before { content: counter(s); font-family: 'Playfair Display', serif; font-weight: 600; color: var(--copper); width: 28px; flex: none; }
+  #demo .continue { align-self: flex-start; margin-top: 12px; height: 72px; padding: 0 36px; border-radius: 16px; border: 0; background: var(--copper); color: #FFF8EC; font: 600 28px Inter, sans-serif; cursor: pointer; }
+  #demo .continue:hover { background: #7E4715; }
+  #demo .device { position: absolute; right: 80px; top: 40px; width: 960px; height: 1000px; border-radius: 28px; overflow: hidden; background: #E4D9C6; box-shadow: 0 20px 60px rgba(43,30,20,.18); }
+  #demo iframe { width: 100%; height: 100%; border: 0; display: block; }
+  #demo.enter .kicker, #demo.enter h1, #demo.enter li, #demo.enter .continue { animation: riseIn .6s var(--ease) both; }
+  #demo.enter .device { animation: riseDevice .8s var(--ease) .15s both; }
+  #demo.enter h1 { animation-delay: .08s; }
+  #demo.enter li:nth-child(1) { animation-delay: .22s; } #demo.enter li:nth-child(2) { animation-delay: .3s; }
+  #demo.enter li:nth-child(3) { animation-delay: .38s; } #demo.enter li:nth-child(4) { animation-delay: .46s; }
+  #demo.enter .continue { animation-delay: .6s; }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(28px); } }
+  @keyframes riseDevice { from { opacity: 0; transform: translateY(60px) scale(.97); } }
+
+  /* Neumorphic controls (bottom right): same colour as the slide, raised with a light + dark soft shadow.
+     Right edge lines up with slide content (x 1790 of 1920). */
+  #controls { --nb: #F6F0E4; --nl: #FFFFFF; --nd: #D2C3AA; --nt: #6B5A48; --na: #9C5B1F;
+    position: absolute; right: 6.77cqw; bottom: 4.6cqh; display: flex; align-items: center; gap: .7cqw; padding: .45cqw;
+    border-radius: 99px; background: var(--nb); color: var(--nt); z-index: 10; transition: opacity .3s;
+    box-shadow: .35cqw .35cqw .8cqw var(--nd), -.35cqw -.35cqw .8cqw var(--nl); }
+  #frame.ctl-dark #controls { --nb: #2B1E14; --nl: #3E2E21; --nd: #130D08; --nt: #CDBFA8; --na: #E8B064; }
+  #controls button { width: 2.3cqw; height: 2.3cqw; min-width: 30px; min-height: 30px; border-radius: 50%; border: 0; padding: 0;
+    background: var(--nb); color: var(--nt); cursor: pointer; display: grid; place-items: center;
+    box-shadow: .18cqw .18cqw .4cqw var(--nd), -.18cqw -.18cqw .4cqw var(--nl); transition: box-shadow .15s, color .15s; }
+  #controls button svg { width: 42%; height: 42%; }
+  #controls button:hover { color: var(--na); }
+  #controls button:active { box-shadow: inset .15cqw .15cqw .35cqw var(--nd), inset -.15cqw -.15cqw .35cqw var(--nl); }
+  #controls button:disabled { box-shadow: none; opacity: .35; cursor: default; color: var(--nt); }
+  body.idle #controls { opacity: 0; }
+
+  /* Page number: bottom left, lined up with slide content (x 130 of 1920) and level with the controls */
+  #pnum { position: absolute; left: 6.77cqw; bottom: calc(4.6cqh + 1.6cqw); transform: translateY(50%); z-index: 10;
+    font-size: max(12px, .9cqw); font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: #9A8A76; }
+  #pnum b { color: var(--copper); font-weight: 600; }
+  #frame.num-dark #pnum { color: #9A8A76; } #frame.num-dark #pnum b { color: #E8B064; }
+  #bar { position: absolute; left: 0; bottom: 0; height: .3cqh; min-height: 3px; background: var(--copper); transition: width .4s var(--ease); z-index: 10; }
+
+  /* Start screen: the first click enters full screen */
+  #start { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(23,16,10,.55); color: #FFF8EC; cursor: pointer; text-align: center; }
+  #start b { display: block; font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 600; margin-bottom: 8px; }
+  #start span { font-size: 16px; opacity: .85; }
+  #start.hide { display: none; }
+  @media (prefers-reduced-motion: reduce) { .slide .part, .slide.leave, #demo.enter * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <section id="demo" aria-label="Live demo">
+      <div class="left">
+        <span class="kicker">LIVE DEMO</span>
+        <h1>Let me show<br>you how it works</h1>
+        <ol>
+          <li>Plan a trip and check the summary</li>
+          <li>See a blocked time and pick a safer one</li>
+          <li>Hold to book and get the ticket</li>
+          <li>Start the trip and handle a storm alert</li>
+        </ol>
+        <button class="continue" id="continue">Continue to slides ›</button>
+      </div>
+      <div class="device"><iframe id="proto" title="Prototype" loading="lazy"></iframe></div>
+    </section>
+    <span id="pnum"></span>
+    <nav id="controls" aria-label="Slide controls">
+      <button id="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="next" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </nav>
+    <div id="bar"></div>
+  </div>
+</div>
+<div id="start" role="button" tabindex="0"><div><b>The Time Machine</b><span>Click anywhere to start in full screen</span></div></div>
+<script>
+// Slide order: 01–09, live demo, then 10–20
+const PROTO = '../app/index.html';
+const ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'demo', 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const DARK = '#2B1E15', LIGHT = '#F6F0E4';
+// Left / right edge colour of each slide, used to fill the space around it
+const EDGE = [[DARK, LIGHT], [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [LIGHT, LIGHT], [DARK, DARK],
+              [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [DARK, DARK], [LIGHT, LIGHT], [DARK, DARK]];
+// Each slide is cut into regions along real gaps between its title, text and visuals (coordinates in the 1920x1080 slide),
+// so no region boundary ever crosses a line of text. Region: [x1, y1, x2, y2, animation, delay in s]
+const textLeft  = yb => [[0, 0, 1040, yb, 'drop', 0], [0, yb, 1040, 1080, 'rise', .14], [1040, 0, 1920, 1080, 'zoom', .24]];
+const textRight = yb => [[0, 0, 900, 1080, 'zoom', 0], [900, 0, 1920, yb, 'fromRight', .14], [900, yb, 1920, 1080, 'fromRight', .26]];
+const columns   = [[0, 0, 1920, 340, 'drop', 0], [0, 340, 960, 1080, 'rise', .16], [960, 340, 1920, 1080, 'rise', .3]];
+const metrics   = [[0, 0, 1150, 1080, 'fromLeft', 0], [1150, 170, 1920, 390, 'fromRight', .16], [1150, 440, 1920, 660, 'fromRight', .28], [1150, 710, 1920, 930, 'fromRight', .4]];
+const REGIONS = {
+  1: [[0, 0, 1100, 560, 'drop', 0], [0, 560, 1100, 780, 'rise', .14], [0, 780, 1100, 1080, 'rise', .24], [1100, 0, 1920, 1080, 'fade', .3]],
+  2: textLeft(560), 3: textLeft(530), 4: columns,
+  5: [[0, 0, 1920, 430, 'drop', 0], [0, 430, 1920, 600, 'fromLeft', .16], [0, 600, 1920, 750, 'fromLeft', .28], [0, 750, 1920, 1080, 'fromLeft', .4]],
+  6: textLeft(382),
+  7: [[0, 0, 1920, 390, 'drop', 0], [0, 390, 960, 560, 'rise', .14], [960, 390, 1920, 560, 'rise', .22], [0, 560, 960, 730, 'rise', .3],
+      [960, 560, 1920, 730, 'rise', .38], [0, 730, 960, 1080, 'rise', .46], [960, 730, 1920, 1080, 'rise', .54]],
+  8: [[0, 0, 1920, 280, 'drop', 0], [0, 280, 1920, 395, 'fromLeft', .14], [0, 395, 1920, 1080, 'zoom', .3]],
+  9: [[0, 0, 1920, 205, 'drop', 0], [0, 205, 1920, 1080, 'zoom', .18]],
+  10: textRight(470), 11: textLeft(402), 12: textRight(530), 13: textLeft(500), 14: textRight(440), 15: textLeft(470),
+  16: metrics, 17: metrics, 18: columns, 19: columns, 20: textLeft(502),
+};
+const clipOf = ([x1, y1, x2, y2]) => `inset(${y1 / 10.8}% ${(1920 - x2) / 19.2}% ${(1080 - y2) / 10.8}% ${x1 / 19.2}%)`;
+const LEAVE = .2; // the old slide is gone before the new regions start moving
+const $ = id => document.getElementById(id);
+const demo = $('demo'), frame = $('frame'), stage = $('stage');
+let i = Math.max(0, Math.min(ORDER.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+const src = n => `slides/${String(n).padStart(2, '0')}.jpg`;
+ORDER.forEach(n => { if (n !== 'demo') { const p = new Image(); p.src = src(n); } }); // preload
+
+function scaleDemo() { demo.style.transform = `scale(${frame.clientWidth / 1920})`; }
+function buildSlide(n, dir) {
+  const el = document.createElement('div'); el.className = 'slide' + (dir < 0 ? ' back' : ''); el.setAttribute('role', 'img'); el.setAttribute('aria-label', `Slide ${n}`);
+  for (const r of REGIONS[n]) {
+    const [, , , , name, delay] = r;
+    const p = document.createElement('img'); p.src = src(n); p.alt = ''; p.className = 'part'; p.draggable = false;
+    p.style.clipPath = clipOf(r); p.style.animationName = name;
+    p.style.animationDelay = `${(dir ? LEAVE : 0) + (dir < 0 ? delay / 2 : delay)}s`;
+    el.appendChild(p);
+  }
+  el.addEventListener('click', () => go(1)); // clicking a slide goes forward (the demo stays usable)
+  return el;
+}
+function show(dir = 0) {
+  const n = ORDER[i];
+  // Fade out whatever slide is on screen
+  document.querySelectorAll('.slide').forEach(s => { if (s.classList.contains('leave')) return; s.classList.add('leave'); setTimeout(() => s.remove(), LEAVE * 1000 + 20); });
+  const [l, r] = n === 'demo' ? [LIGHT, LIGHT] : EDGE[n - 1];
+  stage.style.background = `linear-gradient(to right, ${l} 50%, ${r} 50%)`;
+  const base = n === 'demo' ? LIGHT : n === 1 ? DARK : r; // colour behind the regions while they animate in (the slide's own background)
+  frame.style.backgroundColor = base;
+  frame.classList.toggle('ctl-dark', r !== LIGHT);
+  frame.classList.toggle('num-dark', l !== LIGHT);
+  if (n === 'demo') {
+    demo.style.display = 'block';
+    if (!$('proto').src) $('proto').src = PROTO;
+    scaleDemo(); demo.classList.remove('enter'); void demo.offsetWidth; demo.classList.add('enter');
+  } else {
+    demo.style.display = 'none';
+    frame.insertBefore(buildSlide(n, dir), demo);
+  }
+  $('pnum').innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> / ${ORDER.length}`;
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === ORDER.length - 1;
+  $('bar').style.width = `${(i + 1) / ORDER.length * 100}%`;
+  history.replaceState(null, '', `#${i + 1}`);
+}
+const go = d => { const j = i + d; if (j < 0 || j >= ORDER.length) return; i = j; show(d); };
+const toggleFull = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+$('prev').onclick = () => go(-1);
+$('next').onclick = () => go(1);
+$('continue').onclick = () => go(1);
+$('full').onclick = toggleFull;
+const preview = new URLSearchParams(location.search).has('nostart'); // for previews / screenshots
+if (preview) $('start').classList.add('hide');
+$('start').onclick = () => { $('start').classList.add('hide'); if (!document.fullscreenElement) toggleFull(); };
+addEventListener('keydown', e => {
+  if (!$('start').classList.contains('hide')) { $('start').click(); return; }
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
+  else if (e.key === 'Home') { i = 0; show(); } else if (e.key === 'End') { i = ORDER.length - 1; show(); }
+  else if (e.key.toLowerCase() === 'f') toggleFull();
+});
+addEventListener('resize', scaleDemo);
+addEventListener('hashchange', () => { const j = (parseInt(location.hash.slice(1), 10) || 1) - 1; if (j !== i && j >= 0 && j < ORDER.length) { i = j; show(); } });
+// Hide controls after 2.5 s without mouse movement
+let t; const wake = () => { document.body.classList.remove('idle'); clearTimeout(t); if (!preview) t = setTimeout(() => document.body.classList.add('idle'), 2500); };
+addEventListener('mousemove', wake); wake();
+show(1);
+</script>
+</body>
+</html>
