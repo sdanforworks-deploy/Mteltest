@@ -2,6 +2,8 @@
 'use strict';
 
 const dev = $('#device');
+// ?apponly (used by the presentation deck) shows the phone app without the App / Watch / CMS switcher
+if (new URLSearchParams(location.search).has('apponly')) document.body.classList.add('app-only');
 let mode = 'app', appScreen = 'home', wIndex = 0;
 const SIZE = { app: [393 + 24, 852 + 24], watch: [198 + 40, 242 + 40], cms: [1440, 1024] };
 

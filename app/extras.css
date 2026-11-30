@@ -4,6 +4,8 @@
 #modes { position: fixed; left: 0; right: 0; bottom: 0; height: 72px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #modes button { height: 40px; padding: 0 20px; border-radius: 20px; border: 1px solid rgba(43,30,20,.2); background: rgba(255,251,243,.75); font-size: 14px; font-weight: 500; }
 #modes button.on { background: var(--text); color: var(--on-copper); border-color: var(--text); }
+.app-only #stage { inset: 0; }
+.app-only #modes { display: none; }
 @media (max-width: 520px) {
   #stage { inset: 0; display: block; }
   #device { transform: none !important; }

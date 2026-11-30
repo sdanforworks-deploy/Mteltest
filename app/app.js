@@ -264,7 +264,7 @@ function mount(name, el) {
   if (name === 'review') holdButton($('#hold', el));
   if (name === 'ticket' && S.booking) { const tick = () => { const ms = S.booking.at - Date.now(); const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60; const n = $('#checkin'); if (n) n.textContent = ms > 0 ? `${d}d ${pad(h)}h ${pad(m)}m` : 'Now'; }; tick(); every(tick, 1000); }
   if (name === 'trip') { every(() => { const t = S.trip; if (!t.total) return; t.left = Math.max(0, t.left - 1); refreshTrip(); if (t.left === 600 && !t.r10) { t.r10 = true; notify('10 min left', 'Head to your pick-up point: Champ de Mars, 120 m'); } if (t.left === 0) go('returned'); }, 1000);
-    if (!S.trip.alertShown) later(() => { S.trip.alertShown = true; dangerSheet(); }, 3000); }
+    if (!S.trip.alertShown) later(() => { S.trip.alertShown = true; dangerSheet(); }, 10000); }
 }
 function refreshTrip() { const t = S.trip; const l = $('#left'), b = $('#bar'); if (l && t.total) l.textContent = hms(t.left); if (b && t.total) b.style.width = (1 - t.left / t.total) * 100 + '%';
   const s = $('#safety-now'), bn = $('#badge-now'); if (s) s.textContent = t.alert ? 'Storm nearby, stay close to the pick-up point' : 'No alerts near you'; if (bn) bn.innerHTML = badge(t.alert ? 'Caution' : 'Safe'); }
@@ -287,7 +287,8 @@ function liveSummary() { const e = validate(); const sp = $('#sum-place'), sd = 
 // ---------- actions ----------
 const ACT = {
   back, go: b => go(b.dataset.to), toast: b => toast(b.dataset.msg), close: () => closeSheet(),
-  plan: () => { S.riskOk = false; go('pick'); },
+  // Planning your own trip starts on 14 Jul 1789 in Paris, so the demo goes straight to the Blocked case
+  plan: () => { Object.assign(S, { era: 'AD', year: 1789, month: 7, day: 14, time: '10:00', place: 'Paris, France' }); S.riskOk = false; go('pick'); },
   home: () => { S.trip = null; S.rating = 0; stack.length = 0; render('home', 'back'); },
   menu: b => { const k = b.dataset.k; if (k === 'plan') ACT.plan(); else if (k === 'trips') go('ticket'); else if (k === 'profile') toast('Profile is not part of this prototype'); },
   feat: b => { Object.assign(S, TRIPS[b.dataset.k].set, { riskOk: false }); go('report'); },
